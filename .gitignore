@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets.json
+
+# Runtime data and generated media
+alerts/
+input_videos/
+output_videos/
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.pt
+
+# Temporary files and logs
+*.tmp
+*.temp
+*.log
+~$*
+*.swp
+*.swo
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Local tooling and editor files
+.playwright-mcp/
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Industrial Fall Detection - Dashboard</title>
+<style>
+  :root {
+    --bg: #0f141a;
+    --panel: #171e26;
+    --panel-2: #1d2630;
+    --border: #2a3543;
+    --text: #e7edf4;
+    --muted: #93a1b1;
+    --red: #ff4d4d;
+    --orange: #ffa31a;
+    --green: #2ee06a;
+    --grey: #8b98a8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 15px;
+  }
+  header {
+    padding: 18px 20px 6px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+  }
+  header h1 { margin: 0; font-size: 20px; }
+  header .meta { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  main { padding: 18px 20px 30px; max-width: 1200px; margin: 0 auto; }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .card .label { color: var(--muted); font-size: 13px; }
+  .card .value { font-size: 30px; font-weight: 600; margin-top: 6px; }
+  .card.red .value { color: var(--red); }
+  .card.green .value { color: var(--green); }
+  .card.blue .value { color: #54b4ff; }
+
+  .section-title { font-size: 16px; margin: 6px 0 10px; }
+  .table-wrap {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow-x: auto;   /* horizontal scroll on phone width */
+  }
+  table { border-collapse: collapse; width: 100%; min-width: 900px; }
+  th, td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+    font-size: 14px;
+  }
+  th {
+    background: var(--panel-2);
+    color: var(--muted);
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+  }
+  tr:last-child td { border-bottom: none; }
+  td.wrap { white-space: normal; }
+  .empty { color: var(--muted); text-align: center; padding: 22px; }
+
+  .pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    background: rgba(139, 152, 168, 0.16);
+    color: var(--grey);
+    border: 1px solid currentColor;
+  }
+  .pill.red    { color: var(--red);    background: rgba(255, 77, 77, 0.14); }
+  .pill.orange { color: var(--orange); background: rgba(255, 163, 26, 0.14); }
+  .pill.green  { color: var(--green);  background: rgba(46, 224, 106, 0.14); }
+  .pill.grey   { color: var(--grey);   background: rgba(139, 152, 168, 0.14); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    background: rgba(255, 163, 26, 0.16);
+    border: 1px solid var(--orange);
+    color: var(--orange);
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  a.snapshot {
+    color: #54b4ff;
+    text-decoration: none;
+    border: 1px solid #54b4ff;
+    border-radius: 6px;
+    padding: 3px 9px;
+    font-size: 13px;
+  }
+  a.snapshot:hover { background: rgba(84, 180, 255, 0.15); }
+
+  .statusbar {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+  footer {
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    text-align: center;
+    padding: 14px;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Industrial Fall Detection</h1>
+  <div class="meta" id="site-meta">Loading camera info…</div>
+</header>
+
+<main>
+  <div class="cards">
+    <div class="card green">
+      <div class="label">Total detected workers</div>
+      <div class="value" id="total-workers">0</div>
+    </div>
+    <div class="card red">
+      <div class="label">Total fall incidents</div>
+      <div class="value" id="total-falls">0</div>
+    </div>
+    <div class="card blue">
+      <div class="label">Active persons</div>
+      <div class="value" id="active-persons">0</div>
+    </div>
+  </div>
+
+  <div class="statusbar">
+    <div id="conn"></div>
+    <div id="last-updated">Not updated yet</div>
+  </div>
+
+  <div class="section-title">Recent incident history (last 20)</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Person ID</th>
+          <th>Fall detection status</th>
+          <th>Injury status</th>
+          <th>Injury regions</th>
+          <th>Fall location</th>
+          <th>Camera ID</th>
+          <th>Date & time</th>
+          <th>Snapshot</th>
+        </tr>
+      </thead>
+      <tbody id="rows">
+        <tr><td colspan="8" class="empty">No incidents yet</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+
+<footer>Pose-based estimate. Not a medical diagnosis.</footer>
+
+<script>
+  function fallClass(text) {
+    const t = (text || "").toLowerCase();
+    if (t.includes("fall detected")) return "red";
+    if (t.includes("possible fall")) return "orange";
+    if (t.includes("no fall")) return "green";
+    return "grey";
+  }
+
+  function injuryClass(text) {
+    const t = (text || "").toLowerCase();
+    if (t.includes("possible injury")) return "orange";
+    if (t.includes("no injury")) return "green";
+    return "grey";  // pending / unknown / not assessed
+  }
+
+  function pill(text, cls) {
+    const span = document.createElement("span");
+    span.className = "pill " + cls;
+    span.textContent = text;
+    return span;
+  }
+
+  function regionsOf(incident) {
+    const raw = incident.injury_regions;
+    if (Array.isArray(raw)) return raw.filter(Boolean);
+    if (typeof raw === "string") return raw.split(";").map(s => s.trim()).filter(Boolean);
+    return [];
+  }
+
+  function renderStats(stats) {
+    document.getElementById("total-workers").textContent = stats.total_workers ?? 0;
+    document.getElementById("total-falls").textContent = stats.total_fall_incidents ?? 0;
+    document.getElementById("active-persons").textContent = stats.active_persons ?? 0;
+    document.getElementById("site-meta").textContent =
+      "Camera " + (stats.camera_id || "-") + " - " + (stats.location || "-");
+  }
+
+  function renderIncidents(list) {
+    const body = document.getElementById("rows");
+    body.innerHTML = "";
+
+    if (!list.length) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 8;
+      td.className = "empty";
+      td.textContent = "No incidents yet";
+      tr.appendChild(td);
+      body.appendChild(tr);
+      return;
+    }
+
+    for (const inc of list) {
+      const tr = document.createElement("tr");
+
+      // Person ID
+      let td = document.createElement("td");
+      const pid = inc.person_id ?? "-";
+      td.textContent = typeof pid === "number" ? String(pid).padStart(3, "0") : pid;
+      tr.appendChild(td);
+
+      // Fall detection status
+      td = document.createElement("td");
+      const fallStatus = inc.fall_status || "Unknown";
+      td.appendChild(pill(fallStatus, fallClass(fallStatus)));
+      tr.appendChild(td);
+
+      // Injury status
+      td = document.createElement("td");
+      const injuryStatus = inc.injury_status || "Pending";
+      td.appendChild(pill(injuryStatus, injuryClass(injuryStatus)));
+      tr.appendChild(td);
+
+      // Injury regions as chips
+      td = document.createElement("td");
+      td.className = "wrap";
+      const chips = document.createElement("div");
+      chips.className = "chips";
+      const regions = regionsOf(inc);
+      if (regions.length) {
+        for (const region of regions) {
+          const chip = document.createElement("span");
+          chip.className = "chip";
+          chip.textContent = region;
+          chips.appendChild(chip);
+        }
+      } else {
+        chips.textContent = "-";
+      }
+      td.appendChild(chips);
+      tr.appendChild(td);
+
+      // Fall location, camera
+      td = document.createElement("td");
+      td.textContent = inc.location || "-";
+      tr.appendChild(td);
+
+      td = document.createElement("td");
+      td.textContent = inc.camera_id || "-";
+      tr.appendChild(td);
+
+      // Date & time
+      td = document.createElement("td");
+      td.textContent = [inc.date, inc.time].filter(Boolean).join(" ") || "-";
+      tr.appendChild(td);
+
+      // Snapshot link
+      td = document.createElement("td");
+      const snapshot = (inc.snapshot_path || "").split(/[\\/]/).pop();
+      if (snapshot) {
+        const a = document.createElement("a");
+        a.className = "snapshot";
+        a.href = "/api/snapshot/" + encodeURIComponent(snapshot);
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.textContent = "View";
+        td.appendChild(a);
+      } else {
+        td.textContent = "-";
+      }
+      tr.appendChild(td);
+
+      body.appendChild(tr);
+    }
+  }
+
+  async function refresh() {
+    try {
+      const [statsRes, incidentsRes] = await Promise.all([
+        fetch("/api/stats"),
+        fetch("/api/incidents?limit=20")
+      ]);
+      renderStats(await statsRes.json());
+      const rows = await incidentsRes.json();
+      renderIncidents(Array.isArray(rows) ? rows : []);
+      document.getElementById("conn").textContent = "";
+      document.getElementById("last-updated").textContent =
+        "Last updated: " + new Date().toLocaleTimeString();
+    } catch (err) {
+      document.getElementById("conn").textContent =
+        "Server not reachable - retrying every 3 s";
+    }
+  }
+
+  refresh();
+  setInterval(refresh, 3000);
+</script>
+</body>
+</html>
